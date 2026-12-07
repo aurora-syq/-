@@ -1,0 +1,173 @@
+'use strict';
+const $ = id => document.getElementById(id), E = PVEngine;
+const COLORS=['#859b72','#578a9d','#a59ab5','#c49172','#799f9a','#aa9b60','#7d94b1','#b48395'];
+const S={site:2,month:'all',day:'2020-08-14',heatMonth:8,threshold:.25,slots:4,budget:3,page:0,selected:null,hover:57,zoom:[0,95],bin:null};
+let ready=false, annual={}, candidates=[], scatterPoints=[], heatCells=[], boxGroups=[], scopeStats={}, resizeTimer;
+const fmt=(v,d=1)=>v===null||!Number.isFinite(v)?'—':v.toLocaleString('zh-CN',{maximumFractionDigits:d});
+const letter=id=>String.fromCharCode(64+id), color=()=>COLORS[S.site-1], data=()=>PV_DATA[S.site];
+const dayIndex=d=>(Date.parse(d+'T00:00:00Z')-Date.UTC(2020,0,1))/900000;
+const scopeLabel=()=>S.month==='all'?'2020 全年':`2020 年 ${S.month} 月`;
+const sum=(arr,key)=>arr.reduce((a,b)=>a+b[key],0);
+const valid=v=>v!==null&&Number.isFinite(v);
+function tip(e,html){const t=$('tooltip');t.innerHTML=html;t.hidden=false;t.style.left=Math.max(8,Math.min(innerWidth-t.offsetWidth-8,e.clientX+13))+'px';t.style.top=Math.max(8,Math.min(innerHeight-t.offsetHeight-8,e.clientY+13))+'px';}
+function hideTip(){$('tooltip').hidden=true;}
+function metricsFor(rows,start,end){let eligible=0,daylight=0,power=0;for(let i=start;i<end;i++){const r=rows[i];if(r[7])eligible++;if(valid(r[1])&&r[1]>=200)daylight++;if(valid(r[0]))power++;}return {eligible,daylight,power,coverage:daylight?eligible/daylight:null};}
+function rebuild(){
+ annual={};
+ for(const summary of PV_SUMMARY){const rows=PV_DATA[summary.id].rows,events=E.events(rows,S.threshold,S.slots),months=[];
+  for(let m=1;m<=12;m++){const [a,b]=E.range(String(m)),es=E.events(rows,S.threshold,S.slots,a,b),ms=metricsFor(rows,a,b);months.push({...ms,events:es,hours:sum(es,'count')*.25,gap:sum(es,'gap')});}
+  annual[summary.id]={events,months};
+ }
+}
+function currentEvents(t=S.threshold){const [a,b]=E.range(S.month);return E.events(data().rows,t,S.slots,a,b);}
+function selectEventForDay(){const a=dayIndex(S.day);S.selected=candidates.find(e=>e.start<a+96&&e.end>=a)||null;}
+function refresh(recalculate=false){
+ if(!ready)return;if(recalculate)rebuild();
+ candidates=currentEvents().sort((a,b)=>b.gap-a.gap);S.page=Math.min(S.page,Math.max(0,Math.ceil(candidates.length/4)-1));
+ if(!S.selected||!candidates.some(e=>e.start===S.selected.start&&e.end===S.selected.end))selectEventForDay();
+ else S.selected=candidates.find(e=>e.start===S.selected.start&&e.end===S.selected.end);
+ const [a,b]=E.range(S.month);scopeStats=metricsFor(data().rows,a,b);
+ document.documentElement.style.setProperty('--site',color());
+ $('month').value=S.month;$('date').value=S.day;$('heatMonth').value=S.heatMonth;
+ $('threshold').value=S.threshold*100;$('thresholdValue').textContent=Math.round(S.threshold*100)+'%';$('duration').value=S.slots;$('budget').value=S.budget;
+ $('status').textContent=`8 站数据已就绪 · 543,072 条原始记录 · 当前站 ${letter(S.site)} / 电站 ${S.site}`;
+ $('selectionTrail').textContent=`${letter(S.site)} 站 → ${scopeLabel()} → ${S.day} · 连续 ≥ ${S.slots*15} 分钟`;
+ document.querySelectorAll('.site-tag').forEach(el=>el.textContent=`${letter(S.site)} 站`);
+ renderRadial();renderStation();renderQueue();renderTimeline();drawCharts();
+}
+function chooseSite(id){S.site=+id;S.selected=null;S.page=0;S.bin=null;S.zoom=[0,95];hideTip();refresh();}
+function chooseMonth(m,site=S.site){S.site=+site;S.month=String(m);S.selected=null;S.page=0;S.bin=null;S.zoom=[0,95];
+ if(S.month!=='all'){S.heatMonth=+m;const last=new Date(Date.UTC(2020,+m,0)).getUTCDate();S.day=`2020-${String(m).padStart(2,'0')}-${String(Math.min(+S.day.slice(8),last)).padStart(2,'0')}`;}
+ hideTip();refresh();}
+function chooseDay(day,hover=null){if(day<'2020-01-01'||day>'2020-12-31'||!/^2020-\d{2}-\d{2}$/.test(day))return;
+ S.day=day;S.heatMonth=+day.slice(5,7);if(S.month!=='all')S.month=String(S.heatMonth);S.selected=null;S.zoom=[0,95];S.hover=hover===null?48:hover;S.page=0;hideTip();refresh();}
+function chooseEvent(start){const e=candidates.find(x=>x.start===+start);if(!e)return;S.selected=e;S.day=E.stamp(e.start).slice(0,10);S.heatMonth=+S.day.slice(5,7);S.hover=e.start-dayIndex(S.day);S.zoom=[0,95];refresh();}
+function polar(r,a){const t=a*Math.PI/180;return [320+r*Math.cos(t),255+r*Math.sin(t)];}
+function arc(r,a,b){const p=polar(r,a),q=polar(r,b);return `M ${p[0]} ${p[1]} A ${r} ${r} 0 ${b-a>180?1:0} 1 ${q[0]} ${q[1]}`;}
+function wedge(r1,r2,a,b){const p=polar(r1,a),q=polar(r2,a),s=polar(r2,b),t=polar(r1,b);return `M ${p} L ${q} A ${r2} ${r2} 0 0 1 ${s} L ${t} A ${r1} ${r1} 0 0 0 ${p} Z`;}
+function renderRadial(){
+ let svg='<svg viewBox="0 0 640 510" role="group" aria-label="站群全年概览，点击节点选择电站"><circle cx="320" cy="255" r="193" fill="none" stroke="#edf1f2" stroke-dasharray="2 6"/><circle cx="320" cy="255" r="109" fill="#f7fafb" stroke="#edf2f3"/>';
+ PV_SUMMARY.forEach(s=>{const id=s.id,a=-90+(id-1)*45,c=COLORS[id-1],active=id===S.site,alpha=active?1:.63,annualStats=annual[id],coverage=s.daylight?s.coverage:null;
+  svg+=`<g opacity="${alpha}"><path class="sector" data-site="${id}" d="${wedge(111,142,a-20,a+20)}" fill="${c}" fill-opacity="${active?.18:.07}"/><path d="${arc(121,a-20,a+20)}" fill="none" stroke="#e4eaec" stroke-width="7"/>`;
+  if(coverage!==null&&coverage>0)svg+=`<path d="${arc(121,a-20,a-20+40*coverage)}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" pointer-events="none"/>`;
+  annualStats.months.forEach((m,j)=>{const start=a-20+j*40/12,ratio=m.eligible?m.hours/(m.eligible*.25):null,selected=active&&S.month===String(j+1);svg+=`<path class="month-bar" data-site="${id}" data-month="${j+1}" d="${wedge(146,146+Math.max(2,(ratio||0)*40),start+.25,start+40/12-.25)}" fill="${ratio===null?'#cfd7db':c}" ${selected?'stroke="#314d58" stroke-width="1.4"':''}><title>${letter(id)} 站 ${j+1} 月 · ${ratio===null?'无可分析时段':`候选时长 ${fmt(m.hours)} 小时，占 ${fmt(ratio*100)}%`}</title></path>`;
+   // Full-height transparent targets make small and zero-height monthly bars usable.
+   svg+=`<path class="month-hit" data-site="${id}" data-month="${j+1}" d="${wedge(146,188,start+.15,start+40/12-.15)}" fill="transparent" style="cursor:pointer"/>`;
+  });
+  const p=polar(194,a),q=polar(202,a),n=polar(212,a),label=polar(245,a),tag=polar(133,a);
+  svg+=`<path d="M ${p} L ${q}" stroke="${c}"/><text x="${tag[0]}" y="${tag[1]+3}" text-anchor="middle" fill="${c}" font-size="8.5" pointer-events="none">${coverage===null?'不足':fmt(coverage*100,0)+'%'}</text><g class="node" role="button" tabindex="0" data-site="${id}" aria-label="选择电站 ${id}，${s.capacity} MW" aria-pressed="${active}"><circle cx="${n[0]}" cy="${n[1]}" r="${active?17:14}" fill="${active?c:'#fff'}" stroke="${c}" stroke-width="${active?2:1.2}"/><text x="${n[0]}" y="${n[1]+4.5}" text-anchor="middle" font-size="13" font-weight="600" fill="${active?'white':c}">${letter(id)}</text><title>电站 ${id} · ${s.capacity} MW · 点击联动全部图表</title></g><text x="${label[0]}" y="${label[1]+3}" text-anchor="middle" font-size="10" fill="${c}">${s.capacity} MW</text></g>`;
+ });
+ svg+=`<text x="320" y="204" text-anchor="middle" fill="#899ba3" font-size="11" letter-spacing="2">当前分析站点</text><text x="320" y="245" text-anchor="middle" fill="${color()}" font-size="37" font-weight="500">${letter(S.site)}<tspan font-size="14">  /  电站 ${S.site}</tspan></text><text x="320" y="268" text-anchor="middle" fill="#7f929c" font-size="11">${data().summary.capacity} MW · ${scopeLabel()}</text><line x1="277" x2="363" y1="283" y2="283" stroke="#dee7ea"/><text x="320" y="310" text-anchor="middle" fill="#3e5966" font-size="20">${scopeStats.eligible?fmt(candidates.length,0):'参考不足'}<tspan font-size="10" fill="#8c9fa7">${scopeStats.eligible?' 起候选事件':''}</tspan></text><text x="320" y="330" text-anchor="middle" fill="#a2afb5" font-size="9">点击圆周节点 · 查看关联证据</text></svg>`;
+ $('radial').innerHTML=svg;
+ $('radial').querySelectorAll('[data-site]').forEach(el=>{
+  el.onclick=()=>el.dataset.month?chooseMonth(el.dataset.month,el.dataset.site):chooseSite(el.dataset.site);
+  if(el.classList.contains('node'))el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseSite(el.dataset.site);}};
+  el.onmousemove=e=>{const id=+el.dataset.site,m=el.dataset.month?annual[id].months[+el.dataset.month-1]:null;
+   tip(e,m?`${letter(id)} 站 · ${el.dataset.month} 月<br>候选时长 ${fmt(m.hours)} 小时<br>可分析时长 ${fmt(m.eligible*.25)} 小时<br>候选占比 ${m.eligible?fmt(m.hours/(m.eligible*.25)*100)+'%':'无参考'}<br>点击同时选择站点和月份`:`${letter(id)} 站 / 电站 ${id} · ${PV_DATA[id].summary.capacity} MW<br>全年候选 ${annual[id].events.length} 起<br>全年参考覆盖 ${PV_DATA[id].summary.daylight?fmt(PV_DATA[id].summary.coverage*100)+'%':'不足'}<br>点击更新周边所有图表`);};el.onmouseleave=hideTip;
+ });
+}
+function explanation(){
+ if(!scopeStats.eligible)return '当前范围没有满足参考条件的时点，无法判断低出力事件。建议先检查辐照、功率测量和数据完整性。';
+ const e=S.selected;if(!e)return `${S.day} 没有满足当前规则的候选事件。可点击右侧队列选择事件，或在热力图中查看其他日期。`;
+ return `${E.stamp(e.start)}—${E.stamp(e.end).slice(11)}，连续 ${e.count*15} 分钟低于参考至少 ${Math.round(S.threshold*100)}%。平均实测 ${fmt(e.power/e.count)} MW，参考 ${fmt(e.reference/e.count)} MW，估计差额 ${fmt(e.gap)} MWh。每个参考组至少 ${e.minSamples} 条历史样本。建议先核对调度指令，再查设备告警、测量与检修记录。`;
+}
+function renderStation(){
+ $('stationTitle').textContent=`站点 ${letter(S.site)} · 电站 ${S.site}`;$('capacity').textContent=data().summary.capacity+' MW';
+ const metric=(label,value,unit)=>`<div class="metric"><span>${label}</span><strong>${value}<small>${unit}</small></strong></div>`;
+ $('metrics').innerHTML=metric('候选复核事件',fmt(candidates.length,0),'起')+metric('累计估计差额',fmt(sum(candidates,'gap'),0),'MWh')+metric('候选时长',fmt(sum(candidates,'count')*.25),'小时')+metric('参考覆盖率',scopeStats.coverage===null?'—':fmt(scopeStats.coverage*100),'%');
+ $('coverageText').textContent=`${scopeLabel()} · 可分析 ${fmt(scopeStats.eligible*.25)} 小时。覆盖率分母为辐照 ≥ 200 W/m² 的时点。${!scopeStats.eligible?'当前参考不足，零事件不代表正常。':''}`;
+ const e=S.selected;
+ $('evidence').innerHTML=e?`<b>首末采样 ${E.stamp(e.start)}—${E.stamp(e.end).slice(11)}</b><br>连续 ${e.count*15} 分钟偏低，平均实测 ${fmt(e.power/e.count)} / 参考 ${fmt(e.reference/e.count)} MW。<br>估计差额 <strong>${fmt(e.gap)} MWh</strong> · 参考组最少 ${e.minSamples} 条。`:explanation();
+ const c25=currentEvents(.25),c35=currentEvents(.35);
+ $('compare').textContent=`阈值比较 25% → 35%：${c25.length} → ${c35.length} 起，${fmt(sum(c25,'count')*.25)} → ${fmt(sum(c35,'count')*.25)} 小时。连续片段拆分会影响事件数。`;
+}
+function renderQueue(){
+ $('eventList').innerHTML=candidates.length?candidates.slice(S.page*4,S.page*4+4).map((e,j)=>{const rank=S.page*4+j;return `<button class="event ${S.selected&&e.start===S.selected.start?'active':''}" data-start="${e.start}" aria-label="查看 ${E.stamp(e.start)} 事件"><span class="rank ${rank<S.budget?'priority':''}">${rank+1}</span><span class="event-title">${E.stamp(e.start).slice(5)}<small>${e.count*15} 分钟 · ${rank<S.budget?'本次优先复核':'候补'}</small></span><span class="event-value">${fmt(e.gap)}<small>MWh 估计差额</small></span></button>`;}).join(''):'<div class="empty">'+(!scopeStats.eligible?'参考数据不足<br>请先检查数据可用性':'当前范围与规则下无候选事件')+'</div>';
+ $('eventList').querySelectorAll('.event').forEach(el=>el.onclick=()=>chooseEvent(el.dataset.start));
+ const pages=Math.max(1,Math.ceil(candidates.length/4));$('pagination').innerHTML=`<button id="queuePrev" ${S.page===0?'disabled':''}>上一页</button><span>${S.page+1} / ${pages} 页 · 共 ${candidates.length} 起</span><button id="queueNext" ${S.page+1>=pages?'disabled':''}>下一页</button>`;
+ $('queuePrev').onclick=()=>{S.page--;renderQueue();};$('queueNext').onclick=()=>{S.page++;renderQueue();};
+}
+function renderTimeline(){const months=annual[S.site].months,max=Math.max(1,...months.map(m=>m.hours));
+ $('timelineStat').textContent=`全年可分析 ${fmt(sum(months,'eligible')*.25)} 小时 · 当前阈值 ${Math.round(S.threshold*100)}%`;
+ $('monthTimeline').innerHTML=months.map((m,j)=>`<button class="month-column ${S.month===String(j+1)?'selected':''}" data-month="${j+1}" aria-label="选择 ${j+1} 月，候选时长 ${fmt(m.hours)} 小时" title="${j+1} 月 · 候选 ${m.events.length} 起 / ${fmt(m.hours)} 小时 · 可分析 ${fmt(m.eligible*.25)} 小时"><small>${m.eligible?fmt(m.hours):'无参考'}</small><div class="bar-area"><i style="height:${m.hours/max*44}px;${!m.eligible?'background:#cbd5da':''}"></i></div><span>${j+1} 月</span></button>`).join('');
+ $('monthTimeline').querySelectorAll('button').forEach(el=>el.onclick=()=>chooseMonth(el.dataset.month));
+}
+function canvas(id){const el=$(id),w=el.clientWidth,h=+(el.dataset.logicalHeight||el.getAttribute('height')),dpr=Math.min(devicePixelRatio||1,2);el.dataset.logicalHeight=h;el.style.height=h+'px';el.width=Math.round(w*dpr);el.height=Math.round(h*dpr);const ctx=el.getContext('2d');ctx.scale(dpr,dpr);ctx.font='10px "Segoe UI","Microsoft YaHei",sans-serif';return {el,ctx,w,h,l:35,r:10,t:17,b:23};}
+function axes(c,max,unit,steps=3){const {ctx,w,h,l,r,t,b}=c;ctx.lineWidth=1;ctx.textAlign='right';for(let k=0;k<=steps;k++){const y=t+(h-t-b)*k/steps;ctx.strokeStyle='#eaf0f2';ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(w-r,y);ctx.stroke();ctx.fillStyle='#94a4ac';ctx.fillText(fmt(max*(1-k/steps),0),l-6,y+3);}ctx.textAlign='left';ctx.fillStyle='#96a7af';ctx.font='9px "Segoe UI",sans-serif';ctx.fillText(unit,3,9);}
+function scatter(){const c=canvas('scatter'),{ctx,w,h,l,r,t,b}=c;axes(c,120,'% 容量');const [a,z]=E.range(S.month),rows=data().rows,cap=data().summary.capacity;const points=[];
+ for(let i=a;i<z;i++){const v=rows[i];if(valid(v[0])&&valid(v[1])&&v[1]>=200)points.push({i,v});}
+ const start=dayIndex(S.day),stride=Math.max(1,Math.ceil(points.length/1600));scatterPoints=[];
+ points.forEach((p,j)=>{const isDay=p.i>=start&&p.i<start+96;if(j%stride&&!isDay)return;const x=l+(w-l-r)*p.v[1]/1500,y=t+(h-t-b)*(1-p.v[0]/cap/1.2),inBin=!S.bin||(p.v[1]>=S.bin[0]&&p.v[1]<S.bin[1]);ctx.fillStyle=isDay?'#ca8a4e':inBin?color()+'60':color()+'12';ctx.beginPath();ctx.arc(x,y,isDay?2.7:1.7,0,Math.PI*2);ctx.fill();scatterPoints.push({...p,x,y});});
+ ctx.fillStyle='#92a3ab';ctx.fillText('0',l,h-7);ctx.fillText('750',l+(w-l-r)/2-8,h-7);ctx.textAlign='right';ctx.fillText('1500 W/m²',w-r,h-7);ctx.textAlign='left';
+ $('scatterNote').textContent=`${scopeLabel()} · ${fmt(points.length,0)} 个白天观测，绘制 ${fmt(scatterPoints.length,0)} 点。出力已按容量归一化。`;
+ const nearest=e=>{let best=null,dist=100;for(const p of scatterPoints){const d=(p.x-e.offsetX)**2+(p.y-e.offsetY)**2;if(d<dist){dist=d;best=p;}}return best;};
+ c.el.onmousemove=e=>{const p=nearest(e);if(!p){hideTip();return;}tip(e,`${letter(S.site)} 站 · ${E.stamp(p.i)}<br>辐照 ${fmt(p.v[1])} W/m²<br>实测 ${fmt(p.v[0])} MW / ${fmt(p.v[0]/cap*100)}% 容量<br>点击查看当天回放`);};c.el.onmouseleave=hideTip;
+ c.el.onclick=e=>{const p=nearest(e);if(p)chooseDay(E.stamp(p.i).slice(0,10),p.i%96);};
+}
+function heatmap(){const c=canvas('heatmap'),{ctx,w,h}=c,l=23,t=8,b=21,r=3,m=S.heatMonth,days=new Date(Date.UTC(2020,m,0)).getUTCDate(),cw=(w-l-r)/24,ch=(h-t-b)/days,rows=data().rows,first=E.range(String(m))[0],chosen=+S.day.slice(8);heatCells=[];
+ for(let d=1;d<=days;d++)for(let hour=0;hour<24;hour++){let n=0,total=0;for(let k=0;k<4;k++){const v=rows[first+(d-1)*96+hour*4+k];if(v[7]){n++;total+=Math.max(0,(v[3]-v[0])/v[3]);}}
+ const val=n?total/n:null,x=l+hour*cw,y=t+(d-1)*ch;ctx.fillStyle=val===null?'#edf0f2':heatColor(val);ctx.fillRect(x+.5,y+.5,cw-1,ch-1);heatCells.push({x,y,w:cw,h:ch,d,hour,val,n});}
+ ctx.fillStyle='#94a5ad';ctx.font='9px "Segoe UI",sans-serif';ctx.textAlign='right';[1,5,10,15,20,25,days].forEach(d=>ctx.fillText(String(d),l-5,t+(d-.4)*ch));ctx.textAlign='center';[0,6,12,18,23].forEach(hour=>ctx.fillText(String(hour).padStart(2,'0'),l+(hour+.5)*cw,h-5));ctx.textAlign='left';
+ if(+S.day.slice(5,7)===m){ctx.strokeStyle=color();ctx.lineWidth=1.2;ctx.strokeRect(l+.5,t+(chosen-1)*ch+.5,w-l-r-1,ch-1);}
+ const hit=e=>heatCells.find(q=>e.offsetX>=q.x&&e.offsetX<q.x+q.w&&e.offsetY>=q.y&&e.offsetY<q.y+q.h);
+ c.el.onmousemove=e=>{const q=hit(e);if(!q)return hideTip();tip(e,`2020-${String(m).padStart(2,'0')}-${String(q.d).padStart(2,'0')} ${String(q.hour).padStart(2,'0')}:00<br>${q.val===null?'无可用参考':`平均低于参考 ${fmt(q.val*100)}% · ${q.n} 个可分析时段`}<br>点击定位日内回放`);};c.el.onmouseleave=hideTip;
+ c.el.onclick=e=>{const q=hit(e);if(q)chooseDay(`2020-${String(m).padStart(2,'0')}-${String(q.d).padStart(2,'0')}`,q.hour*4);};
+}
+function heatColor(value){const v=Math.max(0,Math.min(1,value)),a=[230,242,238],b=[199,135,77];return `rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*v)).join(',')})`;}
+function quantile(v,q){const p=(v.length-1)*q,a=Math.floor(p),f=p-a;return v[a]+((v[a+1]??v[a])-v[a])*f;}
+function boxes(){const c=canvas('boxes'),{ctx,w,h,l,r,t,b}=c;axes(c,120,'% 容量',2);const ranges=[[200,400],[400,600],[600,800],[800,1000],[1000,1500]],rows=data().rows,[a,z]=E.range(S.month),cap=data().summary.capacity,cw=(w-l-r)/5;boxGroups=[];
+ ranges.forEach((range,j)=>{const points=[];for(let i=a;i<z;i++){const v=rows[i];if(valid(v[0])&&valid(v[1])&&v[1]>=range[0]&&v[1]<range[1])points.push({value:v[0]/cap*100,i});}points.sort((x,y)=>x.value-y.value);const v=points.map(p=>p.value),x=l+(j+.5)*cw,Y=q=>t+(h-t-b)*(1-q/120);ctx.textAlign='center';ctx.font='8px "Segoe UI",sans-serif';ctx.fillStyle='#8da0aa';ctx.fillText(`${range[0]}–`,x,h-12);ctx.fillText(String(range[1]),x,h-2);if(!v.length)return;
+ const q=[.1,.25,.5,.75,.9].map(p=>quantile(v,p));ctx.strokeStyle=color();ctx.fillStyle=color()+'30';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,Y(q[0]));ctx.lineTo(x,Y(q[4]));ctx.moveTo(x-6,Y(q[0]));ctx.lineTo(x+6,Y(q[0]));ctx.moveTo(x-6,Y(q[4]));ctx.lineTo(x+6,Y(q[4]));ctx.stroke();ctx.fillRect(x-9,Y(q[3]),18,Math.max(1,Y(q[1])-Y(q[3])));ctx.strokeRect(x-9,Y(q[3]),18,Math.max(1,Y(q[1])-Y(q[3])));ctx.beginPath();ctx.moveTo(x-9,Y(q[2]));ctx.lineTo(x+9,Y(q[2]));ctx.stroke();boxGroups.push({x,range,q,n:v.length,i:points[Math.floor((points.length-1)/2)].i});});ctx.textAlign='left';
+ $('boxNote').textContent=S.bin?`当前突出 ${S.bin[0]}—${S.bin[1]} W/m²，回放该组中位附近的真实样本日。`:'辐照分组 / W/m² · 点击箱体查看中位附近样本日。';
+ const hit=e=>boxGroups.find(p=>Math.abs(p.x-e.offsetX)<cw/2&&e.offsetY>=t&&e.offsetY<h-b);
+ c.el.onmousemove=e=>{const q=hit(e);if(!q)return hideTip();tip(e,`${q.range[0]}—${q.range[1]} W/m²<br>${fmt(q.n,0)} 个有效观测<br>归一化出力中位数 ${fmt(q.q[2])}%<br>25%—75% 分位 ${fmt(q.q[1])}%—${fmt(q.q[3])}%`);};c.el.onmouseleave=hideTip;
+ c.el.onclick=e=>{const q=hit(e);if(q){S.bin=q.range;chooseDay(E.stamp(q.i).slice(0,10),q.i%96);}};
+}
+function drawReplay(){const start=dayIndex(S.day),rows=data().rows.slice(start,start+96);if(rows.length!==96)return;const lo=S.zoom[0],hi=S.zoom[1];
+ for(const id of ['powerChart','weatherChart']){const c=canvas(id),{ctx,w,h,l,r,t,b}=c,isPower=id==='powerChart',max=isPower?data().summary.capacity*1.2:1500;axes(c,max,isPower?'MW':'W/m²',isPower?3:2);const X=i=>l+(w-l-r)*(i-lo)/(hi-lo),Y=v=>t+(h-t-b)*(1-v/max);
+ ctx.save();ctx.beginPath();ctx.rect(l,t,w-l-r,h-t-b);ctx.clip();
+ if(S.selected){const begin=Math.max(lo,S.selected.start-start),end=Math.min(hi,S.selected.end-start+1);if(end>begin){ctx.fillStyle=color()+'13';ctx.fillRect(X(begin),t,X(end)-X(begin),h-t-b);}}
+ const series=isPower?[[3,'#c88a55'],[0,color()]]:[[1,'#aa9c59']];
+ series.forEach(([col,cvalue])=>{ctx.strokeStyle=cvalue;ctx.lineWidth=1.7;ctx.setLineDash(col===3?[4,3]:[]);ctx.beginPath();let ongoing=false;for(let i=lo;i<=hi;i++){const v=rows[i],value=col===3&&!v[7]?null:v[col];if(!valid(value)){ongoing=false;continue;}if(ongoing)ctx.lineTo(X(i),Y(value));else ctx.moveTo(X(i),Y(value));ongoing=true;}ctx.stroke();ctx.setLineDash([]);});
+ if(S.hover>=lo&&S.hover<=hi){const x=X(S.hover);ctx.strokeStyle='#8fa3ad';ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,t);ctx.lineTo(x,h-b);ctx.stroke();ctx.setLineDash([]);series.forEach(([col,cvalue])=>{const v=rows[S.hover];if(valid(v[col])&&(col!==3||v[7])){ctx.fillStyle=cvalue;ctx.beginPath();ctx.arc(x,Y(v[col]),3,0,Math.PI*2);ctx.fill();}});}
+ ctx.restore();ctx.fillStyle='#91a3ad';ctx.font='9px "Segoe UI",sans-serif';[0,.25,.5,.75,1].forEach(f=>{const i=Math.round(lo+(hi-lo)*f),label=`${String(Math.floor(i/4)).padStart(2,'0')}:${String(i%4*15).padStart(2,'0')}`;ctx.textAlign=f===0?'left':f===1?'right':'center';ctx.fillText(label,X(i),h-6);});ctx.textAlign='left';
+ const slot=e=>Math.max(lo,Math.min(hi,Math.round(lo+(e.offsetX-l)/(w-l-r)*(hi-lo))));
+ c.el.onpointermove=e=>{S.hover=slot(e);drawReplay();};
+ if(isPower){c.el.onpointerdown=e=>{c.el.dataset.drag=slot(e);c.el.setPointerCapture(e.pointerId);};c.el.onpointerup=e=>{const first=+c.el.dataset.drag,last=slot(e);delete c.el.dataset.drag;if(Math.abs(last-first)>=4){S.zoom=[Math.min(first,last),Math.max(first,last)];drawReplay();}if(c.el.hasPointerCapture(e.pointerId))c.el.releasePointerCapture(e.pointerId);};c.el.onpointercancel=()=>{delete c.el.dataset.drag;};}
+ }
+ const v=rows[S.hover];$('pointInfo').textContent=`${E.stamp(start+S.hover)} · 实测 ${fmt(v[0])} MW · 参考 ${v[7]?fmt(v[3]):'不足'} MW · 辐照 ${fmt(v[1])} W/m² · 气温 ${fmt(v[2])} °C · 参考组 ${v[4]??0} 条`;
+ $('zoomReset').textContent=lo===0&&hi===95?'全天':'恢复全天';
+ $('prevDay').disabled=S.day==='2020-01-01';$('nextDay').disabled=S.day==='2020-12-31';
+}
+function drawCharts(){if(!ready)return;scatter();heatmap();boxes();drawReplay();}
+function assistant(query){
+ const match=query.match(/(?:设为|改为|阈值)(?:为)?\s*(\d{2})\s*%/);
+ if(match){const n=+match[1];if(n>=10&&n<=60&&n%5===0){S.threshold=n/100;S.selected=null;S.page=0;refresh(true);$('answer').textContent=`偏差阈值已调整至 ${n}%。${letter(S.site)} 站在${scopeLabel()}共有 ${candidates.length} 起候选事件，所有图表已同步更新。`;}else $('answer').textContent='可用偏差阈值为 10%—60%，步长 5%。';return;}
+ if(/比较|对比|25|35/.test(query)){const a=currentEvents(.25),b=currentEvents(.35);$('answer').textContent=`${letter(S.site)} 站，${scopeLabel()}，连续至少 ${S.slots*15} 分钟。\n25% 阈值：${a.length} 起事件，候选时长 ${fmt(sum(a,'count')*.25)} 小时。\n35% 阈值：${b.length} 起事件，候选时长 ${fmt(sum(b,'count')*.25)} 小时。\n阈值变化可能拆分连续片段，应同时比较时长、覆盖率和具体事件。`;return;}
+ if(/解释|原因|为什么|当前/.test(query)){$('answer').textContent=explanation();return;}
+ if(/优先|排名|名额|事件/.test(query)){$('answer').textContent=candidates.length?`${letter(S.site)} 站，${scopeLabel()}共有 ${candidates.length} 起候选事件，按估计差额排序。本次名额 ${S.budget} 起。首位从 ${E.stamp(candidates[0].start)} 开始，差额 ${fmt(candidates[0].gap)} MWh。建议核对该时段的调度指令，再查设备告警与工单，确认原因后安排现场行动。`:explanation();return;}
+ $('answer').textContent='本地助手支持“解释当前事件”“比较25%和35%”“把阈值设为35%”“优先复核哪些事件”。自由语言分析需要后续接入语言模型。';
+}
+function exportCSV(){const header=['电站','首采样时点','末采样时点','时段数','估计差额MWh','平均实测MW','平均参考MW','偏差阈值','持续时段条件','名额分配','触发前提','复核建议'];
+ const rows=candidates.map((e,i)=>[S.site,E.stamp(e.start),E.stamp(e.end),e.count,e.gap.toFixed(3),(e.power/e.count).toFixed(3),(e.reference/e.count).toFixed(3),S.threshold,S.slots,i<S.budget?'优先复核':'候补','辐照≥200W/m²；参考样本≥30；参考出力≥装机5%；实测有效','核对调度记录，再查设备告警、测量与检修工单']);
+ const csv=[header,...rows].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=`电站${S.site}_${S.month==='all'?'全年':S.month+'月'}_复核清单.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+for(let m=1;m<=12;m++){$('month').add(new Option(`2020 年 ${m} 月`,m));$('heatMonth').add(new Option(`${m} 月`,m));}
+$('month').onchange=()=>chooseMonth($('month').value);
+$('heatMonth').onchange=()=>{S.heatMonth=+$('heatMonth').value;if(S.month!=='all')chooseMonth(S.heatMonth);else heatmap();};
+$('date').onchange=()=>{$('date').value?chooseDay($('date').value):$('date').value=S.day;};
+$('prevDay').onclick=()=>chooseDay(E.stamp(dayIndex(S.day)-96).slice(0,10));$('nextDay').onclick=()=>chooseDay(E.stamp(dayIndex(S.day)+96).slice(0,10));
+$('zoomReset').onclick=()=>{S.zoom=[0,95];drawReplay();};
+$('threshold').oninput=()=>{S.threshold=+$('threshold').value/100;S.page=0;S.selected=null;refresh(true);};
+$('duration').onchange=()=>{S.slots=+$('duration').value;S.page=0;S.selected=null;refresh(true);};
+$('budget').onchange=()=>{S.budget=+$('budget').value;renderQueue();};
+$('reset').onclick=()=>{Object.assign(S,{site:2,month:'all',day:'2020-08-14',heatMonth:8,threshold:.25,slots:4,budget:3,page:0,selected:null,hover:57,zoom:[0,95],bin:null});refresh(true);};
+$('export').onclick=exportCSV;
+$('methodOpen').onclick=()=>{$('methods').showModal();hideTip();};$('assistantOpen').onclick=()=>{$('assistant').showModal();hideTip();};
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
+$('assistantForm').onsubmit=e=>{e.preventDefault();assistant($('question').value);};document.querySelectorAll('[data-query]').forEach(b=>b.onclick=()=>assistant(b.dataset.query));
+$('qualityTable').innerHTML=PV_SUMMARY.map(s=>`<tr><td>${letter(s.id)} / 电站 ${s.id}</td><td>${s.capacity}</td><td>${fmt(s.rows,0)}</td><td>${fmt(s.powerCoverage*100)}%</td><td>${s.daylight?fmt(s.coverage*100)+'%':'参考不足'}</td></tr>`).join('');
+window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawCharts,100);});
+window.addEventListener('scroll',hideTip,{passive:true});
+Promise.all(PV_SUMMARY.map(s=>new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=`data/site${s.id}.js`;el.onload=resolve;el.onerror=()=>reject(new Error(`电站 ${s.id} 文件缺失`));document.body.appendChild(el);}))).then(()=>{ready=true;document.querySelector('.workspace').setAttribute('aria-busy','false');refresh(true);}).catch(error=>{$('status').textContent=`加载失败：${error.message}。请保留完整的 data 文件夹后重新打开页面。`;});
+

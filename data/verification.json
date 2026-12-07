@@ -1,0 +1,78 @@
+{
+  "checks": "passed",
+  "stations": [
+    {
+      "site": 1,
+      "rows": 70176,
+      "coverage": 0.9771,
+      "events25": 122,
+      "events35": 99,
+      "correlation": 0.765
+    },
+    {
+      "site": 2,
+      "rows": 70176,
+      "coverage": 0.9782,
+      "events25": 157,
+      "events35": 111,
+      "correlation": 0.602
+    },
+    {
+      "site": 3,
+      "rows": 52608,
+      "coverage": 0,
+      "events25": 0,
+      "events35": 0,
+      "correlation": 0.334
+    },
+    {
+      "site": 4,
+      "rows": 70176,
+      "coverage": 0.9665,
+      "events25": 16,
+      "events35": 6,
+      "correlation": 0.876
+    },
+    {
+      "site": 5,
+      "rows": 70176,
+      "coverage": 0.974,
+      "events25": 5,
+      "events35": 6,
+      "correlation": 0.918
+    },
+    {
+      "site": 6,
+      "rows": 70176,
+      "coverage": 0.9892,
+      "events25": 20,
+      "events35": 2,
+      "correlation": 0.948
+    },
+    {
+      "site": 7,
+      "rows": 70176,
+      "coverage": 0.9899,
+      "events25": 82,
+      "events35": 57,
+      "correlation": 0.803
+    },
+    {
+      "site": 8,
+      "rows": 69408,
+      "coverage": 0.9693,
+      "events25": 239,
+      "events35": 212,
+      "correlation": 0.612
+    }
+  ],
+  "case": {
+    "start": 21753,
+    "end": 21764,
+    "count": 12,
+    "gap": 101.69375000000001,
+    "power": 441.194,
+    "reference": 847.9689999999998,
+    "minSamples": 279
+  }
+}

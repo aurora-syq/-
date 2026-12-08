@@ -1,0 +1,23 @@
+﻿光伏脉络数据导入接口 v1
+
+支持 UTF-8 CSV、JSON 记录数组，或 {metadata:{source:"来源说明"},records:[...]}。
+必需列：station_id,capacity_mw,timestamp,power_mw,irradiance_wm2。
+可选列：station_name,temperature_c。
+station_id：非空站点编号，最多64字符；同一分析年不可重复导入同一编号。
+station_name：最多120字符，同编号的名称、容量必须一致。
+capacity_mw：正数，单位MW。
+timestamp：YYYY-MM-DD HH:mm[:ss] 或 YYYY-MM-DDTHH:mm[:ss]，按原始当地时刻，不进行时区转换。分钟只能为00、15、30、45，秒为00。
+power_mw：单位MW；irradiance_wm2：单位W/m²；temperature_c：单位°C。
+数值空白或null表示缺测，-99、0.001按当前样例口径视为缺测标记。非数值文字会报错。
+参考年份必须早于分析年份。无历史参考的站点可展示观测曲线，不能输出偏差判断。
+同站重复时刻整组排除，不插值。功率范围0—1.2倍容量、辐照0—1500、气温-40—65，其余值标为缺测。
+每次最多100MB、100万行、32站；同一分析年最多64站。圆图每组最多12站。
+所有处理在浏览器本地完成，导入数据仅保留本次会话，刷新后重新导入。
+
+程序接入
+await window.PVWorkbench.importData({metadata:{source:"来源"},records:数组},{referenceYear:2023,analysisYear:2024,source:"来源"});
+返回 {analysisYear, stationIds, stationCount}。校验失败抛出错误，原有数据不受影响。请等待页面数据加载完成。
+该函数是浏览器数据适配接口，不是远程HTTP服务；后续后端可将获取的记录数组交给此接口。
+
+格式示例（仅说明字段，不是实测数据）
+{"station_id":"site-009","station_name":"格式示例站","capacity_mw":50,"timestamp":"2024-06-01 12:00","power_mw":30,"irradiance_wm2":600,"temperature_c":25}

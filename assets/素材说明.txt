@@ -1,0 +1,14 @@
+启动页水彩素材说明 · v3.3
+
+制作方式：OpenAI 内置 image_gen 工具生成，未使用 CLI/API 回退。
+用途：光伏脉络启动页的装饰性叶片，不代表实测数据。
+文件：watercolor-leaf.png（阔叶）；watercolor-ginkgo.png（银杏叶）。两张均保留透明背景。
+页面中的细长叶形由阔叶素材在网页中缩放、旋转和调色得到；电塔与人物背影、数据图表使用本地 SVG 绘制。
+参考方向：按用户所给参考的斜向布局、水彩和铅笔线稿质感原创绘制；未把参考图片、水印或文字放入成品。
+
+阔叶最终提示词：
+Use case: illustration-story. Asset type: transparent botanical illustration for a bright Chinese photovoltaic dashboard launch page. Paint ONE isolated, broad, slightly asymmetrical green deciduous leaf, entire leaf and short petiole fully visible, elegantly extending diagonally FROM UPPER LEFT TO LOWER RIGHT (petiole at upper left, pointed leaf tip at lower right). The leaf occupies about 82 percent of a square canvas. Authentic delicate hand-painted watercolor and colored-pencil botanical study: pale translucent spring green, sage, tiny blue-green undertones, irregular layered pigment washes, slightly darker imperfect edges, fine natural branching olive veins, subtle paper granulation ONLY inside painted areas. Gentle lively organic silhouette with softly wavy edges, realistic leaf structure but illustrative, restrained saturation, luminous and light. Flat top-down view, no 3D, no glossy highlights, no graphic vector look. One leaf only, no other objects, no lettering, no background paper, no cast shadow. True transparent background outside the painted leaf. The main vein should be visible and connect to eight major branch pairs. Do not include frames, symbols, labels or watermarks.
+
+银杏叶最终提示词：
+Use case: illustration-story. Asset type: transparent botanical illustration for a light photovoltaic dashboard launch page. Paint ONE single graceful GINKGO leaf with a short curved slender petiole. Distinctive wide fan silhouette, a shallow central notch making two soft lobes, delicately scalloped irregular outer rim, fine radiating veins from the stem. Entire leaf fully visible within a square canvas, occupying 78 percent, fan spreading upwards and to the right with the stem pointing down-left. Hand-painted watercolor with subtle colored pencil botanical drawing, pale yellow-green mixed with soft sage and cool jade green, translucent uneven pigment washes and fine paper-like granulation only within painted leaf, imperfect thin olive outline, light luminous and airy. Delicate handmade texture, no glossy look, no 3D, no vector flat fill. Exactly one ginkgo leaf, no branch, no other leaves, no lettering, no symbols, no border, no watermark. True transparent background, no background paper, no cast shadow.
+

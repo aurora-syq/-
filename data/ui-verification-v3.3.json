@@ -1,0 +1,58 @@
+{
+  "passed": true,
+  "checks": [
+    "启动页只显示四字标题；水彩主叶、十三片伴生叶、银杏及细长叶形、远景电塔和人物完整；三排图表含散点与热力并匀速循环",
+    "1920、1440、1024、390 像素宽度及横屏布局完整，无横向溢出",
+    "只点击叶片进入，空白区域不触发；整页线性淡出约一秒，过渡期工作台不可误触",
+    "工作台保留安静流播：鼠标移动和滚动不暂停，切幕保留视角，实际操作后六分钟续播",
+    "可从工作台返回绿叶启动页，支持键盘聚焦和 Enter 进入",
+    "减少动态效果偏好下关闭循环动画、快速过渡，窄屏入口可用"
+  ],
+  "layouts": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "overflow": false,
+      "titleVisible": true,
+      "leafVisible": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": false,
+      "titleVisible": true,
+      "leafVisible": true
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "overflow": false,
+      "titleVisible": true,
+      "leafVisible": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": false,
+      "titleVisible": true,
+      "leafVisible": true
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "overflow": false,
+      "titleVisible": true,
+      "leafVisible": true
+    }
+  ],
+  "browserErrors": [],
+  "fade": {
+    "opacity": 0.712561,
+    "transform": "matrix(1, 0, 0, 1, 9.10607, 3.10434)",
+    "timing": "linear, linear",
+    "workbenchInert": true
+  },
+  "holdMilliseconds": 360000,
+  "sceneMilliseconds": 12000,
+  "timeTest": "浏览器时钟偏移；生产计时常量不变"
+}

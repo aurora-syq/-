@@ -23,13 +23,14 @@
     finish();
     return result;
   }
-  function range(month) {
-    const yearStart = Date.UTC(2020,0,1);
-    return month === 'all' ? [0,35136] : [(Date.UTC(2020,+month-1,1)-yearStart)/900000,(Date.UTC(2020,+month,1)-yearStart)/900000];
+  function range(month, year = 2020) {
+    const yearStart = Date.UTC(year,0,1);
+    return month === 'all' ? [0,(Date.UTC(year+1,0,1)-yearStart)/900000] : [(Date.UTC(year,+month-1,1)-yearStart)/900000,(Date.UTC(year,+month,1)-yearStart)/900000];
   }
-  function stamp(i) {
-    return new Date(Date.UTC(2020,0,1)+i*900000).toISOString().slice(0,16).replace('T',' ');
+  function stamp(i, year = 2020) {
+    return new Date(Date.UTC(year,0,1)+i*900000).toISOString().slice(0,16).replace('T',' ');
   }
   root.PVEngine = {events,range,stamp};
   if (typeof module !== 'undefined') module.exports = root.PVEngine;
 })(typeof window !== 'undefined' ? window : globalThis);
+

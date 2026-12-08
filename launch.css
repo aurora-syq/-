@@ -1,0 +1,77 @@
+/* Hand-painted botanical launch scene; analytical workspace styles stay separate. */
+.leaf-scene {
+  --leaf-ink: #285164;
+  position: fixed; inset: 0; overflow: hidden; isolation: isolate;
+  color: var(--leaf-ink);
+  background: radial-gradient(ellipse at 51% 43%, #fcfdf6 0%, #f7faf4 34%, transparent 75%), linear-gradient(125deg, #edf5f8, #f5f9f1 53%, #eef6f8);
+  opacity: 1; transform: translate3d(0, 0, 0);
+  transition: opacity 1s linear, transform 1s linear;
+}
+.leaf-scene::before { content: none; }
+.leaf-scene::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: .035; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23818b79' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); mix-blend-mode: multiply; }
+.leaf-scene.leaving { opacity: 0; transform: translate3d(2.2vw, 1.2vh, 0); pointer-events: none; }
+.leaf-scene[hidden] { display: none; }
+.app-surface { transition: opacity 1s linear; }
+.chart-river, .leaf-focus, .corner-leaves { position: absolute; inset: 0; pointer-events: none; }
+.chart-river { overflow: hidden; opacity: .46; mask-image: radial-gradient(ellipse 36% 22% at 12% 88%, #0002 25%, #000b 69%, #000 100%); }
+.chart-lane { position: absolute; left: 0; width: 100%; height: 230px; }
+.lane-0 { top: 3%; }
+.lane-1 { top: calc(50% - 115px); }
+.lane-2 { bottom: 0; }
+.chart-track { display: flex; width: max-content; animation: chart-river-drift 180s linear infinite; will-change: transform; }
+.chart-tile { display: block; width: max(1600px, 100vw); height: 230px; flex: none; }
+.lane-1 .chart-track { animation-duration: 190s; animation-delay: -3s; }
+.lane-2 .chart-track { animation-duration: 175s; animation-delay: -10s; }
+.leaf-focus { background: radial-gradient(ellipse 29% 51% at 51% 49%, #fbfcf6 3%, #f9fbf4ec 43%, #f8faf375 72%, transparent 100%); }
+.leaf-composition { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.leaf-composition h1 { position: absolute; left: 50%; top: 15%; transform: translate(-50%, -50%); margin: 0; padding-left: .27em; color: var(--leaf-ink); font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-weight: 550; white-space: nowrap; font-size: clamp(42px, 4.7vw, 72px); letter-spacing: .27em; line-height: 1.5; }
+.leaf-entry, .leaf-entry:hover, .leaf-entry:disabled {
+  display: block; position: absolute; left: 51%; top: 54%; transform: translate(-50%, -50%);
+  width: min(38vw, 470px, 55svh); margin: 0; padding: 0; border: 0; border-radius: 47%;
+  background: transparent; color: inherit; opacity: 1; -webkit-tap-highlight-color: transparent;
+}
+.leaf-entry { cursor: pointer; touch-action: manipulation; pointer-events: none; }
+.leaf-entry:disabled { cursor: progress; }
+.leaf-illustration { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; filter: saturate(.86) drop-shadow(0 3px 8px #76956c0d); transform: translate(0, 0) rotate(0); transition: filter .45s ease, transform .45s ease; }
+.leaf-illustration image { pointer-events: none; }
+.leaf-hit { fill: transparent; pointer-events: fill; }
+.leaf-entry:not(:disabled):hover .leaf-illustration { transform: translate(4px, 4px) rotate(1.2deg); filter: saturate(.98) drop-shadow(3px 6px 10px #76956c1a); }
+.leaf-entry:not(:disabled):active .leaf-illustration { transform: translate(2px, 2px); }
+.launch-screen .leaf-entry:focus-visible { outline: 2px solid #88ad97; outline-offset: 3px; }
+.leaf-scene .launch-hint { position: absolute; bottom: 3%; left: 20px; right: 20px; margin: 0; text-align: center; font-size: 13px; color: #587689; }
+.corner-leaves { z-index: 2; }
+.botanical-leaf { --leaf-scale: 1; position: absolute; display: block; left: var(--x); top: var(--y); width: calc(var(--size) * var(--leaf-scale)); opacity: var(--alpha); transform: translate(-50%, -50%) rotate(var(--angle)); }
+.botanical-leaf img { display: block; width: 100%; height: auto; filter: saturate(.75); animation: botanical-breeze var(--duration) ease-in-out infinite alternate; animation-delay: var(--delay); }
+.botanical-leaf.slender img { scale: .65 1; filter: saturate(.55) hue-rotate(23deg); }
+.botanical-leaf.leaf-0 img, .botanical-leaf.leaf-6 img { filter: saturate(.58) hue-rotate(25deg); }
+.energy-horizon { position: absolute; z-index: 1; left: 1.5%; bottom: 4%; width: clamp(300px, 32vw, 500px); pointer-events: none; opacity: .67; }
+.energy-horizon svg { display: block; width: 100%; height: auto; }
+@keyframes chart-river-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-50%, 0, 0); } }
+@keyframes botanical-breeze { from { transform: translate3d(-6px, -5px, 0) rotate(-4deg); } to { transform: translate3d(8px, 7px, 0) rotate(5deg); } }
+@media (min-width: 1800px) { .botanical-leaf { --leaf-scale: 1.15; } .leaf-entry, .leaf-entry:hover, .leaf-entry:disabled { width: min(35vw, 540px, 54svh); } }
+@media (max-width: 760px) {
+  .leaf-composition h1 { top: 23%; font-size: clamp(32px, 10vw, 52px); letter-spacing: .2em; padding-left: .2em; }
+  .leaf-entry, .leaf-entry:hover, .leaf-entry:disabled { left: 50%; top: 54%; width: min(79vw, 410px, 53svh); }
+  .leaf-focus { background: radial-gradient(ellipse 58% 37% at 50% 47%, #fbfcf6 8%, #f9fbf4ef 43%, #f8faf384 72%, transparent 100%); }
+  .chart-river { opacity: .34; }
+  .lane-0 { top: -2%; }
+  .lane-2 { bottom: -2%; }
+  .botanical-leaf { --leaf-scale: .62; }
+  .leaf-1 { left: 16%; top: 34%; }
+  .leaf-3, .leaf-4, .leaf-5, .leaf-10, .leaf-11 { display: none; }
+  .leaf-6 { left: 89%; top: 58%; }
+  .leaf-7 { left: 85%; top: 79%; }
+  .leaf-9 { left: 62%; top: 74%; }
+  .energy-horizon { width: 76vw; min-width: 230px; left: -1%; bottom: 4%; opacity: .57; }
+}
+@media (max-height: 600px) and (min-width: 761px) {
+  .leaf-composition h1 { top: 16%; font-size: 38px; }
+  .leaf-entry, .leaf-entry:hover, .leaf-entry:disabled { top: 58%; width: 62svh; }
+  .botanical-leaf { --leaf-scale: .7; }
+  .energy-horizon { width: 28vw; min-width: 220px; bottom: 2%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .leaf-scene, .app-surface, .leaf-illustration { transition-duration: .01ms; }
+  .chart-track, .botanical-leaf img { animation: none; }
+  .leaf-entry:not(:disabled):hover .leaf-illustration, .leaf-scene.leaving { transform: none; }
+}

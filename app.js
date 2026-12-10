@@ -40,7 +40,7 @@ function refresh(recalculate=false){
  $('status').textContent=`${PV_SUMMARY.length} 站数据已就绪 · ${fmt(PV_SUMMARY.reduce((n,d)=>n+d.rows,0),0)} 条来源记录 · ${shortName(S.site)}`;$('status').title=siteName(S.site);
  $('selectionTrail').textContent=`${letter(S.site)} 站 → ${scopeLabel()} → ${S.day} · 连续 ≥ ${S.slots*15} 分钟`;
  document.querySelectorAll('.site-tag').forEach(el=>el.textContent=`${letter(S.site)} 站`);
- renderRadial();renderStation();renderQueue();renderTimeline();drawCharts();
+ renderRadial();renderStation();renderQueue();renderTimeline();drawCharts();window.PVNavigation?.onRefresh();
 }
 function chooseSite(id){S.site=+id;S.ringPage=Math.floor(PV_SUMMARY.findIndex(s=>s.id===S.site)/12);S.selected=null;S.page=0;S.bin=null;S.zoom=[0,95];hideTip();refresh();}
 function chooseMonth(m,site=S.site){S.site=+site;S.ringPage=Math.floor(PV_SUMMARY.findIndex(s=>s.id===S.site)/12);S.month=String(m);S.selected=null;S.page=0;S.bin=null;S.zoom=[0,95];
@@ -53,6 +53,7 @@ function polar(r,a){const t=a*Math.PI/180;return [320+r*Math.cos(t),255+r*Math.s
 function arc(r,a,b){const p=polar(r,a),q=polar(r,b);return `M ${p[0]} ${p[1]} A ${r} ${r} 0 ${b-a>180?1:0} 1 ${q[0]} ${q[1]}`;}
 function wedge(r1,r2,a,b){const p=polar(r1,a),q=polar(r2,a),s=polar(r2,b),t=polar(r1,b);return `M ${p} L ${q} A ${r2} ${r2} 0 0 1 ${s} L ${t} A ${r1} ${r1} 0 0 0 ${p} Z`;}
 function renderRadial(){
+ if(window.PVNavigation?.isSingleStation()){window.PVNavigation.renderSingleRadial();return;}
  const visible=PV_SUMMARY.slice(S.ringPage*12,S.ringPage*12+12),count=visible.length,span=Math.min(78,360/count*.88);
  let svg='<svg viewBox="0 0 640 540" role="group" aria-label="站群全年概览，点击节点选择电站"><defs><radialGradient id="hubTint"><stop stop-color="#f0f8ff"/><stop offset="1" stop-color="#f8fbff"/></radialGradient></defs><circle cx="320" cy="255" r="193" fill="none" stroke="#b9d5e7" stroke-dasharray="2 6"/><circle class="orbit-flow" cx="320" cy="255" r="101" fill="none" stroke="#6daef4" stroke-width="1.5" stroke-dasharray="45 590"/><circle cx="320" cy="255" r="109" fill="url(#hubTint)" stroke="#dbeaf4"/>';
  visible.forEach((s,k)=>{const id=s.id,a=-90+k*360/count,c=siteColor(id),active=id===S.site,coverage=s.daylight?s.coverage:null;
@@ -162,7 +163,7 @@ $('zoomReset').onclick=()=>{S.zoom=[0,95];drawReplay();};
 $('threshold').oninput=()=>{S.threshold=+$('threshold').value/100;S.page=0;S.selected=null;refresh(true);};
 $('duration').onchange=()=>{S.slots=+$('duration').value;S.page=0;S.selected=null;refresh(true);};
 $('budget').onchange=()=>{S.budget=+$('budget').value;renderQueue();};
-$('reset').onclick=()=>{const demo=S.year===2020&&PV_DATA[2],id=demo?2:PV_SUMMARY[0].id,first=Math.max(0,PV_DATA[id].rows.findIndex(r=>r[7]||r[0]!==null)),initialDay=demo?'2020-08-14':stamp(first).slice(0,10);Object.assign(S,{site:id,month:'all',day:initialDay,heatMonth:+initialDay.slice(5,7),threshold:.25,slots:4,budget:3,page:0,selected:null,hover:57,zoom:[0,95],bin:null,ringPage:0});refresh(true);};
+$('reset').onclick=()=>{const demo=S.year===2020&&PV_DATA[2],id=window.PVNavigation?.lockedSite()??(demo?2:PV_SUMMARY[0].id),first=Math.max(0,PV_DATA[id].rows.findIndex(r=>r[7]||r[0]!==null)),initialDay=demo?'2020-08-14':stamp(first).slice(0,10);Object.assign(S,{site:id,month:'all',day:initialDay,heatMonth:+initialDay.slice(5,7),threshold:.25,slots:4,budget:3,page:0,selected:null,hover:57,zoom:[0,95],bin:null,ringPage:0});refresh(true);};
 $('export').onclick=exportCSV;
 $('methodOpen').onclick=()=>{$('methods').showModal();hideTip();};$('assistantOpen').onclick=()=>{$('assistant').showModal();hideTip();};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();

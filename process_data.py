@@ -42,6 +42,21 @@ def process(source):
     test['ib'] = (test.irr // 100).fillna(-1).astype(int)
     test['tb'] = (test.temp // 10).fillna(-999).astype(int) if use_temp else 0
     test = test.join(reference, on=['ib','tb'])
+    # Keep the exact bin assignment and original training observations for inspection.
+    groups = {}
+    for (ib, tb), group in train.groupby(['ib', 'tb']):
+        groups[f'{ib}|{tb}'] = [
+            [str(row.time)[:16], float(row.power), float(row.irr),
+             None if pd.isna(row.temp) else float(row.temp)]
+            for row in group.itertuples()
+        ]
+    reference_detail = {
+        'year': 2019, 'groups': groups,
+        'rowKeys': [f'{ib}|{tb}' for ib, tb in zip(test.ib, test.tb)]
+    }
+    (OUT/f'reference{number}.js').write_text(
+        f'window.PV_REFERENCE[{number}]=' + json.dumps(reference_detail, ensure_ascii=False,
+        allow_nan=False, separators=(',', ':')) + ';', encoding='utf-8')
     eligible = test.irr.ge(200) & test.power.notna() & test.n.ge(30) & test.ref.ge(cap*.05)
     if use_temp:
         eligible &= test.temp.notna()

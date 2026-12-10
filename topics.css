@@ -1,0 +1,83 @@
+.topic-open { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: left; }
+.topic-open span { font-size: 16px; color: #6a99b9; transition: transform .2s; }
+.topic-open:hover { background: transparent; color: #1377bc; }
+.topic-open:hover span { transform: translate(2px,-2px); }
+body.topic-reading { overflow: hidden; }
+#topicDialog { width: min(1440px,96vw); max-width: 96vw; height: min(1000px,94vh); max-height: 94vh; padding: 0; border: 1px solid #c9dce9; border-radius: 15px; background: #f0f6fb; color: #24445f; overflow: hidden; }
+#topicDialog[open] { display: flex; flex-direction: column; }
+#topicDialog::backdrop { background: #193b5559; backdrop-filter: blur(4px); }
+.topic-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 22px 28px 16px; background: #fff; }
+.topic-header h2 { font-size: 25px; margin: 5px 0 0; }
+.topic-header p { font-size: 13px; color: #64819a; margin: 0; overflow-wrap: anywhere; }
+#topicClose { flex-shrink: 0; background: #eaf4fc; padding: 9px 13px; }
+.topic-tabs { display: flex; gap: 8px; padding: 0 28px 16px; background: #fff; border-bottom: 1px solid #dce7ef; }
+.topic-tabs button { padding: 9px 15px; font-size: 14px; border-color: #d8e6f0; background: #f6fafc; }
+.topic-tabs button[aria-pressed=true] { color: #fff; border-color: #247eb7; background: #247eb7; }
+#topicBody { padding: 22px 26px 28px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.topic-grid { display: grid; grid-template-columns: minmax(0,1.9fr) minmax(300px,1fr); gap: 18px; align-items: start; }
+.topic-grid > div, .topic-grid > aside { min-width: 0; }
+.topic-card { background: #fff; border: 1px solid #d9e6f0; border-radius: 11px; padding: 20px; margin-bottom: 18px; min-width: 0; }
+.topic-card h3 { margin: 0 0 15px; font-size: 18px; color: #224767; }
+.topic-card h4 { margin: 0 0 12px; font-size: 16px; }
+#topicDialog p { line-height: 1.75; font-size: 14px; margin: 10px 0; }
+#topicDialog .topic-note { font-size: 13px; color: #6c8498; }
+#topicDialog .topic-verdict { color: #236f9d; background: #edf7fc; border-left: 3px solid #5ba5ca; padding: 12px 14px; font-size: 15px; }
+.topic-controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 18px; }
+.topic-controls label { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+.topic-controls select { max-width: min(420px,65vw); }
+.topic-controls input { padding: 7px; }
+.topic-chart { width: 100%; overflow-x: auto; }
+.topic-chart svg { width: 100%; min-width: 540px; display: block; height: auto; }
+.topic-chart text { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 15px; }
+.topic-chart [data-point], .topic-chart [data-queue-point] { cursor: crosshair; }
+.topic-chart [data-queue-point]:hover { stroke: #18466b; stroke-width: 2; }
+.topic-point-control { display: flex; gap: 18px; align-items: center; margin: 12px 0 18px; padding: 11px 13px; background: #edf5fa; border-radius: 7px; }
+.topic-point-control label { display: flex; gap: 12px; align-items: center; flex: 1; min-width: 0; font-size: 13px; white-space: nowrap; }
+.topic-point-control input { width: 100%; min-width: 75px; accent-color: #267db8; }
+.topic-point-control output { font-size: 13px; color: #315b7b; white-space: nowrap; }
+.topic-legend { display: flex; gap: 14px; flex-wrap: wrap; color: #7a8b86; font-size: 13px!important; }
+.topic-legend .blue { color: #167cce; }
+.topic-legend .orange { color: #d97e30; }
+.topic-facts { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 11px; font-size: 14px; margin: 20px 0; }
+.topic-facts dt { color: #6c8192; }
+.topic-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.topic-checks { list-style: none; padding: 0; margin: 18px 0; }
+.topic-checks li { margin: 9px 0; font-size: 14px; }
+.topic-checks .pass { color: #3b8b79; }
+.topic-checks .fail { color: #b97c34; }
+.topic-stats { display: flex; gap: 20px; flex-wrap: wrap; margin: 16px 0; }
+.topic-stats > div { flex: 1; min-width: 100px; }
+.topic-stats span { font-size: 13px; color: #68849a; }
+.topic-stats strong { display: block; margin-top: 8px; font-size: 25px; font-weight: 600; color: #235777; }
+.topic-stats small { font-size: 12px; font-weight: 400; margin-left: 5px; color: #6b8499; }
+.topic-formula { background: #f5f8ed; color: #688447; padding: 12px; border-radius: 6px; }
+.topic-empty { padding: 22px 10px; color: #7a8b99; text-align: center; }
+.topic-table { overflow: auto; width: 100%; }
+.topic-table table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.topic-table th { background: #f1f6fa; color: #597b94; font-weight: 500; }
+.topic-table td, .topic-table th { font-size: 13px; padding: 12px 9px; text-align: left; border-bottom: 1px solid #e5edf3; }
+.topic-table button { border: 0; padding: 0; background: transparent; color: #2579b5; font-size: 13px; }
+.topic-table input { width: 17px; height: 17px; accent-color: #247eb7; }
+.topic-table .priority-row { background: #f1f8fc; }
+.topic-pagination { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 18px 0 0; font-size: 13px; }
+.topic-comparison { padding: 4px 0 20px; margin-bottom: 20px; border-bottom: 1px solid #dce7ef; }
+.topic-comparison:last-child { border: 0; padding-bottom: 0; margin-bottom: 0; }
+.topic-actions { padding-left: 23px; font-size: 14px; line-height: 1.85; }
+.topic-actions li { margin-bottom: 8px; }
+@media(max-width: 1000px) { .topic-grid { grid-template-columns: minmax(0,1fr); } .topic-grid aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; } }
+@media(max-width: 600px) {
+ #topicDialog { width: 98vw; max-width: 98vw; height: 96dvh; max-height: 96dvh; border-radius: 9px; }
+ .topic-header { padding: 15px 13px 10px; gap: 8px; align-items: start; }
+ .topic-header h2 { font-size: 20px; }
+ .topic-header p { font-size: 12px; }
+ #topicClose { font-size: 12px; padding: 7px; }
+ .topic-tabs { padding: 0 12px 11px; gap: 5px; }
+ .topic-tabs button { flex: 1; padding: 8px 5px; font-size: 12px; }
+ #topicBody { padding: 13px 10px; }
+ .topic-card { padding: 15px 12px; }
+ .topic-grid aside { display: block; }
+ .topic-point-control { gap: 8px; padding: 9px 7px; flex-wrap: wrap; }
+ .topic-controls label { width: 100%; justify-content: space-between; }
+ .topic-controls select { max-width: 67vw; }
+ .topic-chart svg { min-width: 520px; }
+}

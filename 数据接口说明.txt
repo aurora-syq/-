@@ -11,7 +11,7 @@ power_mw：单位MW；irradiance_wm2：单位W/m²；temperature_c：单位°C�
 数值空白或null表示缺测，-99、0.001按当前样例口径视为缺测标记。非数值文字会报错。
 参考年份必须早于分析年份。无历史参考的站点可展示观测曲线，不能输出偏差判断。
 同站重复时刻整组排除，不插值。功率范围0—1.2倍容量、辐照0—1500、气温-40—65，其余值标为缺测。
-每次最多100MB、100万行、32站；同一分析年最多64站。圆图每组最多12站。
+每次最多100MB、100万行、32站；同一分析年最多64站。站群圆球导航每组最多8站，支持分页；总览仅展示所选站点。
 所有处理在浏览器本地完成，导入数据仅保留本次会话，刷新后重新导入。
 
 程序接入
@@ -21,3 +21,25 @@ await window.PVWorkbench.importData({metadata:{source:"来源"},records:数组},
 
 格式示例（仅说明字段，不是实测数据）
 {"station_id":"site-009","station_name":"格式示例站","capacity_mw":50,"timestamp":"2024-06-01 12:00","power_mw":30,"irradiance_wm2":600,"temperature_c":25}
+
+
+导航图形配置接口
+默认配置文件：navigation-config.js。文件修改在下次加载时生效。
+运行时配置示例（不是新数据）：
+window.PVNavigation.configure({maxPerPage:8, ballRadius:38, ringGapDegrees:1.4, returnDurationMs:1800});
+window.PVNavigation.getSettings(); // 返回当前设置的副本
+window.PVNavigation.getLayout(); // 返回当前总站数、页码/页数、可见站编号、球半径、弧角等
+
+支持参数及范围：
+maxPerPage：每页最多站数，3—12的整数，默认8。
+ballRadius：8站时的基础球半径，28—48，默认38（SVG逻辑单位）；实际球体按站数适配并限制在28—48。
+ringGapDegrees：相邻圆环分段的角度间隙，0.2—8度，默认1.4。
+morphCycleMs：形变循环时长，8000—60000毫秒，默认16000。
+orbitCycleMs：公转周期，30000—240000毫秒，默认80000。
+enterDurationMs：选站/进入设置的吸入时长，600—3000毫秒，默认1150。
+returnDurationMs：返回站群的展开时长，1000—4000毫秒，默认1800。
+
+接口会拒绝未知参数、非数值、越界值及过渡期间的配置调用。修改前请等待动画结束。
+运行时修改只在当前页面会话有效，不写入配置文件。系统减少动态效果偏好优先于动画时长。
+数据导入后自动按真实站数更新导航；1—2站不做圆环形变，末页可少于每页容量。
+清除导入或切换年份会校正页码；过渡期间接入另一组数据时，会清理旧动画并显示当前数据。

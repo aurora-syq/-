@@ -4,7 +4,7 @@ const HOLD_MS=6*60*1000,SCENE_MS=12000;
 const flow={entered:false,mode:'launch',deadline:0,scene:-1,started:0,lastCursor:-1};
 let parsed=null,staged=null,importGeneration=0,sourceName='用户导入';
 const download=(name,text,type='text/plain;charset=utf-8')=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
-const contract=`光伏脉络数据导入接口 v1\n\n支持 UTF-8 CSV、JSON 记录数组，或 {metadata:{source:"来源说明"},records:[...]}。\n必需列：station_id,capacity_mw,timestamp,power_mw,irradiance_wm2。\n可选列：station_name,temperature_c。\nstation_id：非空站点编号，最多64字符；同一分析年不可重复导入同一编号。\nstation_name：最多120字符，同编号的名称、容量必须一致。\ncapacity_mw：正数，单位MW。\ntimestamp：YYYY-MM-DD HH:mm[:ss] 或 YYYY-MM-DDTHH:mm[:ss]，按原始当地时刻，不进行时区转换。分钟只能为00、15、30、45，秒为00。\npower_mw：单位MW；irradiance_wm2：单位W/m²；temperature_c：单位°C。\n数值空白或null表示缺测，-99、0.001按当前样例口径视为缺测标记。非数值文字会报错。\n参考年份必须早于分析年份。无历史参考的站点可展示观测曲线，不能输出偏差判断。\n同站重复时刻整组排除，不插值。功率范围0—1.2倍容量、辐照0—1500、气温-40—65，其余值标为缺测。\n每次最多100MB、100万行、32站；同一分析年最多64站。圆图每组最多12站。\n所有处理在浏览器本地完成，导入数据仅保留本次会话，刷新后重新导入。\n\n程序接入\nawait window.PVWorkbench.importData({metadata:{source:"来源"},records:数组},{referenceYear:2023,analysisYear:2024,source:"来源"});\n返回 {analysisYear, stationIds, stationCount}。校验失败抛出错误，原有数据不受影响。请等待页面数据加载完成。\n该函数是浏览器数据适配接口，不是远程HTTP服务；后续后端可将获取的记录数组交给此接口。\n\n格式示例（仅说明字段，不是实测数据）\n{"station_id":"site-009","station_name":"格式示例站","capacity_mw":50,"timestamp":"2024-06-01 12:00","power_mw":30,"irradiance_wm2":600,"temperature_c":25}\n`;
+const contract=`光伏脉络数据导入接口 v1\n\n支持 UTF-8 CSV、JSON 记录数组，或 {metadata:{source:"来源说明"},records:[...]}。\n必需列：station_id,capacity_mw,timestamp,power_mw,irradiance_wm2。\n可选列：station_name,temperature_c。\nstation_id：非空站点编号，最多64字符；同一分析年不可重复导入同一编号。\nstation_name：最多120字符，同编号的名称、容量必须一致。\ncapacity_mw：正数，单位MW。\ntimestamp：YYYY-MM-DD HH:mm[:ss] 或 YYYY-MM-DDTHH:mm[:ss]，按原始当地时刻，不进行时区转换。分钟只能为00、15、30、45，秒为00。\npower_mw：单位MW；irradiance_wm2：单位W/m²；temperature_c：单位°C。\n数值空白或null表示缺测，-99、0.001按当前样例口径视为缺测标记。非数值文字会报错。\n参考年份必须早于分析年份。无历史参考的站点可展示观测曲线，不能输出偏差判断。\n同站重复时刻整组排除，不插值。功率范围0—1.2倍容量、辐照0—1500、气温-40—65，其余值标为缺测。\n每次最多100MB、100万行、32站；同一分析年最多64站。站群圆球导航每组最多8站，支持分页；总览仅展示所选站点。\n所有处理在浏览器本地完成，导入数据仅保留本次会话，刷新后重新导入。\n\n程序接入\nawait window.PVWorkbench.importData({metadata:{source:"来源"},records:数组},{referenceYear:2023,analysisYear:2024,source:"来源"});\n返回 {analysisYear, stationIds, stationCount}。校验失败抛出错误，原有数据不受影响。请等待页面数据加载完成。\n该函数是浏览器数据适配接口，不是远程HTTP服务；后续后端可将获取的记录数组交给此接口。\n\n格式示例（仅说明字段，不是实测数据）\n{"station_id":"site-009","station_name":"格式示例站","capacity_mw":50,"timestamp":"2024-06-01 12:00","power_mw":30,"irradiance_wm2":600,"temperature_c":25}\n`;
 function buildArtwork(){window.PVLaunchArt.build();}
 function updateLaunch(){if(!ready)return;$('enterWorkbench').disabled=false;$('launchScreen').setAttribute('aria-busy','false');}
 
@@ -17,20 +17,21 @@ function reservePageHeight(){
 function nextScene(){
  if(!ready||document.querySelector('dialog[open]'))return;
  reservePageHeight();
- flow.scene=(flow.scene+1)%(PV_SUMMARY.length*3);const station=PV_SUMMARY[Math.floor(flow.scene/3)],phase=flow.scene%3;
+ const sites=window.PVNavigation?.playbackSites()||PV_SUMMARY;
+ flow.scene=(flow.scene+1)%(sites.length*3);const station=sites[Math.floor(flow.scene/3)],phase=flow.scene%3;
  if(S.site!==station.id)chooseSite(station.id);
  if(phase===0)chooseMonth('all');
  else if(phase===1){const months=annual[S.site].months,m=months.reduce((best,v,i)=>v.hours>months[best].hours?i:best,0);chooseMonth(months[m].eligible?m+1:'all');}
  else if(candidates.length)chooseEvent(candidates[0].start);
  flow.started=Date.now();flow.lastCursor=-1;hideTip();renderFlow();
 }
-function startAuto(){if(!flow.entered||!ready)return;flow.mode='auto';flow.scene=PV_SUMMARY.findIndex(s=>s.id===S.site)*3-1;nextScene();renderFlow();}
-function tick(){if(!flow.entered||!ready||document.hidden)return;const now=Date.now();if(document.querySelector('dialog[open]')){flow.mode='manual';flow.deadline=now+HOLD_MS;renderFlow(now);return;}if(flow.mode==='manual'&&now>=flow.deadline)startAuto();if(flow.mode==='auto'){
+function startAuto(){if(!flow.entered||!ready)return;flow.mode='auto';flow.scene=(window.PVNavigation?.playbackSites()||PV_SUMMARY).findIndex(s=>s.id===S.site)*3-1;nextScene();renderFlow();}
+function tick(){if(!flow.entered||!ready||document.hidden||!window.PVNavigation?.canPlayback())return;const now=Date.now();if(document.querySelector('dialog[open]')){flow.mode='manual';flow.deadline=now+HOLD_MS;renderFlow(now);return;}if(flow.mode==='manual'&&now>=flow.deadline)startAuto();if(flow.mode==='auto'){
  if(now-flow.started>=SCENE_MS)nextScene();const first=dayIndex(S.day),lo=S.selected?Math.max(0,S.selected.start-first):20,hi=S.selected?Math.min(95,S.selected.end-first):80,slot=Math.round(lo+(hi-lo)*Math.min(1,(now-flow.started)/SCENE_MS));if(slot!==flow.lastCursor&&!matchMedia('(prefers-reduced-motion: reduce)').matches){S.hover=slot;flow.lastCursor=slot;drawReplay();}}
  renderFlow(now);
 }
-async function enter(){if(!ready||flow.entered||flow.entering)return;flow.entering=true;document.body.classList.add('entering');$('launchScreen').classList.add('leaving');await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?30:1000));$('launchScreen').hidden=true;flow.entering=false;flow.entered=true;$('appSurface').inert=false;$('appSurface').removeAttribute('aria-hidden');document.body.classList.remove('on-launch','entering');$('launchScreen').classList.remove('leaving');startAuto();$('homeOpen').focus({preventScroll:true});drawCharts();}
-function home(){flow.entered=false;flow.mode='launch';$('launchScreen').hidden=false;document.body.classList.add('on-launch');$('appSurface').inert=true;$('appSurface').setAttribute('aria-hidden','true');updateLaunch();$('enterWorkbench').focus({preventScroll:true});renderFlow();}
+async function enter(){if(!ready||flow.entered||flow.entering)return;flow.entering=true;document.body.classList.add('entering');$('launchScreen').classList.add('leaving');await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?30:1000));$('launchScreen').hidden=true;flow.entering=false;flow.entered=true;$('appSurface').inert=false;$('appSurface').removeAttribute('aria-hidden');document.body.classList.remove('on-launch','entering');$('launchScreen').classList.remove('leaving');hold();window.PVNavigation?.enter();}
+function home(){flow.entered=false;flow.mode='launch';$('launchScreen').hidden=false;document.body.classList.add('on-launch');$('appSurface').inert=true;$('appSurface').setAttribute('aria-hidden','true');updateLaunch();window.PVNavigation?.onHome();$('enterWorkbench').focus({preventScroll:true});renderFlow();}
 $('enterWorkbench').onclick=enter;$('homeOpen').onclick=home;
 function activity(e){
  if(!flow.entered||e.target.closest?.('#launchScreen'))return;

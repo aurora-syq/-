@@ -22,10 +22,21 @@ async function build(parsed,referenceYear,analysisYear,source='用户导入'){
  const train=validRows.filter(r=>new Date(r.time).getUTCFullYear()===referenceYear&&r.irr!==null&&r.irr>=200),useTemp=train.length>0&&train.filter(r=>r.temp!==null).length/train.length>=.8,bins=new Map();
  const key=r=>`${Math.floor(r.irr/100)}|${useTemp?Math.floor(r.temp/10):0}`;
  for(const r of train){if(r.power===null||(useTemp&&r.temp===null))continue;const k=key(r);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(r.power);}const reference=new Map();for(const [k,v]of bins){v.sort((a,b)=>a-b);reference.set(k,{ref:quant(v,.5),n:v.length,q25:quant(v,.25),q75:quant(v,.75)});}
+ const referenceGroups = {};
+ for (const r of train) {
+   if (r.power === null || (useTemp && r.temp === null)) continue;
+   const groupKey = key(r);
+   (referenceGroups[groupKey] ??= []).push([new Date(r.time).toISOString().slice(0,16).replace('T',' '), r.power, r.irr, r.temp]);
+ }
+ const referenceKeys = Array(count).fill(null);
+ for (const r of validRows) {
+   if (r.time >= start && r.time < end && r.irr !== null && (!useTemp || r.temp !== null)) referenceKeys[(r.time-start)/STEP] = key(r);
+ }
+ const referenceDetail = {year: referenceYear, groups: referenceGroups, rowKeys: referenceKeys};
  const rows=Array.from({length:count},()=>[null,null,null,null,null,null,null,0,null]);let eligible=0,daylight=0,powerCount=0,observed=0;for(const r of validRows){if(r.time<start||r.time>=end)continue;observed++;const ref=r.irr!==null&&(!useTemp||r.temp!==null)?reference.get(key(r)):null;const ok=!!(r.irr!==null&&r.irr>=200&&r.power!==null&&ref&&ref.n>=30&&ref.ref>=station.capacity*.05&&(!useTemp||r.temp!==null));if(ok)eligible++;if(r.irr!==null&&r.irr>=200)daylight++;if(r.power!==null)powerCount++;rows[(r.time-start)/STEP]=[r.power,r.irr,r.temp,ref?.ref??null,ref?.n??null,ref?.q25??null,ref?.q75??null,ok?1:0,null].map((v,i)=>v===null?null:i===7?v:Math.round(v*1000)/1000);}
  const duplicateRows=original.filter(r=>times.get(r.time)>1).length,notes=[];if(duplicateRows)notes.push(`${duplicateRows} 条重复时间记录整组排除`);if(filteredValues)notes.push(`${filteredValues} 个越界值标为缺测`);if(!train.length)notes.push('参考年没有可用高辐照记录');if(!eligible)notes.push('没有满足参考条件的时点，仅可查看原始曲线');if(observed<count*.8)notes.push(`分析年记录覆盖 ${Math.round(observed/count*100)}%，缺口保留`);if(!useTemp)notes.push('气温参考不足，使用辐照单变量参考');
  let first=Infinity,last=-Infinity;for(const r of original){first=Math.min(first,r.time);last=Math.max(last,r.time);}
- const summary={...station,rows:original.length,duplicates:duplicateRows,temperatureModel:useTemp,eligible,daylight,coverage:daylight?eligible/daylight:0,powerCoverage:powerCount/count,recordCoverage:observed/count,first:new Date(first).toISOString().slice(0,16),last:new Date(last).toISOString().slice(0,16),analysisYear,referenceYear,source:String(source).slice(0,300),notes,imported:true};result.push({summary,columns:['power','irr','temp','ref','n','q25','q75','eligible','ghi'],start:`${analysisYear}-01-01`,intervalMinutes:15,rows});await new Promise(resolve=>setTimeout(resolve,0));
+ const summary={...station,rows:original.length,duplicates:duplicateRows,temperatureModel:useTemp,eligible,daylight,coverage:daylight?eligible/daylight:0,powerCoverage:powerCount/count,recordCoverage:observed/count,first:new Date(first).toISOString().slice(0,16),last:new Date(last).toISOString().slice(0,16),analysisYear,referenceYear,source:String(source).slice(0,300),notes,imported:true};result.push({summary,columns:['power','irr','temp','ref','n','q25','q75','eligible','ghi'],start:`${analysisYear}-01-01`,intervalMinutes:15,rows,referenceDetail});await new Promise(resolve=>setTimeout(resolve,0));
  }
  return {datasets:result,analysisYear,referenceYear,totalRecords:parsed.records.length};
 }

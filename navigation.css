@@ -1,0 +1,100 @@
+/* v5 lives beside the preserved v4. Route changes share one analytical state. */
+:root { background: #f4f8f2; }
+body { isolation: isolate; background: radial-gradient(ellipse at 51% 43%, #fcfdf6 0%, #f7faf4 34%, transparent 75%), linear-gradient(125deg, #edf5f8, #f5f9f1 53%, #eef6f8); min-height: 100dvh; overflow-x: hidden; }
+#appSurface { display: none; position: relative; z-index: 1; }
+body[data-view="overview"] #appSurface { display: block; }
+.ambient-backdrop, .dialog-ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+body[data-view="launch"] .ambient-backdrop { visibility: hidden; }
+.ambient-backdrop .chart-river, .dialog-ambient .chart-river { opacity: .21; }
+.ambient-backdrop .corner-leaves, .dialog-ambient .corner-leaves { opacity: .26; }
+.ambient-backdrop .energy-horizon, .dialog-ambient .energy-horizon { opacity: .26; }
+.navigation-screen { position: relative; z-index: 1; min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; transition: opacity .45s linear; }
+.navigation-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; padding: 23px 36px 10px; min-height: 76px; }
+.navigation-header button { border-color: #c6dace; background: #fcfef9a8; color: #54776b; padding: 9px 15px; border-radius: 20px; }
+.navigation-header .navigation-brand { justify-self: start; font-size: 20px; letter-spacing: 3px; color: #315f5d; border: 0; background: transparent; padding-left: 0; }
+#navigationBack { justify-self: end; }
+#navigationContext { color: #779387; font-size: 14px; text-align: center; overflow-wrap: anywhere; max-width: 50vw; }
+.navigation-stage { width: min(1220px, 100%); height: calc(100dvh - 128px); min-height: 510px; margin: auto; }
+.navigation-graphic { display: block; width: 100%; height: 100%; overflow: visible; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; }
+.navigation-graphic text { pointer-events: none; user-select: none; }
+.navigation-graphic [role="button"], .single-month { cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none !important; }
+.navigation-graphic [role="button"] { transition: filter .2s; }
+.navigation-graphic [role="button"]:hover { filter: brightness(.97) saturate(1.2); }
+.navigation-graphic [role="button"]:focus, .single-month:focus { outline: none !important; }
+html[data-navigation-input="keyboard"] .navigation-graphic [role="button"]:focus, html[data-navigation-input="keyboard"] .single-month:focus { filter: drop-shadow(0 0 4px #397e7c60); }
+html[data-navigation-input="keyboard"] .navigation-graphic [role="button"]:focus > path, html[data-navigation-input="keyboard"] .navigation-graphic [role="button"]:focus > circle:first-child, html[data-navigation-input="keyboard"] .navigation-graphic [role="button"]:focus > rect { stroke: #78a797; stroke-width: 2.5; }
+.navigation-screen[aria-busy="true"] .navigation-stage { pointer-events: none; }
+.single-month:hover > path:first-child { stroke: #669e86; stroke-width: 1.5; }
+.navigation-pager { display: flex; align-items: center; justify-content: center; gap: 16px; color: #719280; padding: 0 0 12px; }
+.navigation-pager button { border-radius: 50%; width: 33px; height: 33px; padding: 0; border-color: #cdded3; background: #ffffffa0; }
+.navigation-status { color: #6c8e7d; font-size: 13px; text-align: center; min-height: 20px; margin: 0 20px 12px; }
+.navigation-fading, .overview-leaving { opacity: 0; pointer-events: none; }
+.overview-arrival, .navigation-arrival { animation: navigation-arrival .45s linear both; }
+@keyframes navigation-arrival { from { opacity: 0; } to { opacity: 1; } }
+
+/* The same pale botanical scene remains visible around every analytical view. */
+.topbar { background: #fbfdf7d9; border-color: #dce7dc; }
+.panel, .topic-card { background: #ffffffed; border-color: #dce7df; }
+.radial-panel { background: radial-gradient(ellipse at 50% 42%, #f0f8f4eb 0, #ffffffed 70%); border-top-color: #7fae93; }
+body[data-view="overview"] .station-nav { display: none; }
+#overviewBack { background: #eef6ed; border-color: #c9dacb; color: #4f7e68; }
+dialog { isolation: isolate; background: #f5f9f1; }
+.dialog-ambient { position: absolute; z-index: -1; }
+#topicDialog { background: #f5f9f1; border-color: #cfdfd2; }
+.topic-header, .topic-tabs { background: #fbfdf7dc; border-color: #dce7df; }
+.topic-tabs button[aria-pressed="true"] { background: #498f80; border-color: #498f80; }
+.topic-tabs button { border-color: #d5e4d9; background: #f7fbf5; }
+#topicClose { background: #edf5eb; }
+dialog::backdrop, #topicDialog::backdrop { background: #325d493d; backdrop-filter: blur(5px); }
+#navigationDialog { padding: 0; width: min(1180px, 94vw); max-width: 94vw; max-height: 92dvh; overflow: hidden; border-color: #cddfce; }
+#navigationDialog[open] { display: flex; flex-direction: column; }
+.navigation-dialog-header { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 18px; padding: 21px 26px; border-bottom: 1px solid #dbe7d9; background: #fcfef9c9; }
+.navigation-dialog-header h2 { font-size: 23px; margin: 4px 0 0; color: #365b57; }
+.navigation-dialog-header p { font-size: 13px; margin: 0; color: #7b9383; overflow-wrap: anywhere; }
+.navigation-dialog-header button { flex-shrink: 0; background: #eef6eb; border-color: #caddc9; color: #5b7d65; padding: 9px 13px; }
+#navigationDialogBody { padding: 25px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+.module-layout { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
+.module-panel { width: 100%; min-width: 0; }
+.module-panel.timeline-panel { display: block; }
+.module-panel #monthTimeline { grid-template-columns: repeat(6, 1fr); margin-top: 24px; gap: 12px; }
+.module-panel .month-column { height: 116px; }
+.module-panel .month-column .bar-area { height: 72px; }
+.module-layout aside { padding: 22px; border: 1px solid #d9e6d7; border-radius: 10px; background: #fafdf6dc; }
+.module-layout aside h3 { font-size: 18px; color: #4e735c; margin: 0 0 15px; }
+.module-layout aside p { font-size: 15px; line-height: 1.9; color: #708576; }
+.module-layout aside button { margin-top: 12px; background: #eaf3e6; border-color: #c9dcc3; color: #5a7d58; }
+#moduleSelection { font-size: 13px; color: #799b81; }
+.control-field { padding: 20px; }
+.control-field > label { display: flex; align-items: center; gap: 28px; color: #64816b; font-size: 17px; }
+.control-field select { min-width: 230px; padding: 12px 35px 12px 15px; border-color: #c8ddc8; }
+.module-explanation { font-size: 15px; max-width: 700px; }
+
+@media (min-width: 1800px) { .navigation-stage { width: min(1420px, 95%); } .navigation-header { padding: 30px 45px 8px; } }
+@media (max-width: 760px) {
+ .navigation-header { grid-template-columns: 1fr auto; padding: 20px 18px 5px; gap: 12px; }
+ .navigation-header .navigation-brand { font-size: 18px; }
+ #navigationContext { grid-row: 2; grid-column: 1 / -1; max-width: 100%; font-size: 12px; }
+ #navigationBack { grid-column: 2; grid-row: 1; font-size: 12px; }
+ .navigation-stage { height: calc(100dvh - 145px); min-height: 400px; }
+ .theme-node text:first-of-type { font-size: 26px; }
+ .theme-node text:nth-of-type(2) { font-size: 22px; }
+ .station-hub > text:first-of-type { font-size: 21px; }
+ .station-hub > text:nth-of-type(3) { font-size: 22px; }
+ .station-hub > text:nth-of-type(4), .station-hub > text:nth-of-type(6) { font-size: 18px; }
+ #stationOverview text { font-size: 22px; }
+ .navigation-status { font-size: 12px; }
+ #navigationDialog { width: 97vw; max-width: 97vw; max-height: 95dvh; }
+ .navigation-dialog-header { padding: 16px 14px; gap: 8px; align-items: start; }
+ .navigation-dialog-header h2 { font-size: 20px; }
+ .navigation-dialog-header button { font-size: 12px; padding: 7px 9px; }
+ #navigationDialogBody { padding: 12px; }
+ .module-layout { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+ .module-layout aside { padding: 18px; }
+ .module-layout aside p { font-size: 14px; }
+ .control-field { padding: 12px; }
+ .control-field > label { flex-wrap: wrap; gap: 12px; }
+ .control-field select { width: 100%; min-width: 0; }
+ .module-panel #monthTimeline { gap: 6px; }
+}
+@media (max-height: 650px) and (min-width: 761px) { .navigation-header { min-height: 60px; padding: 12px 24px 0; } .navigation-stage { min-height: 380px; height: calc(100dvh - 100px); } }
+@media (prefers-reduced-motion: reduce) { .navigation-screen, .overview-leaving { transition-duration: .01ms; } .overview-arrival, .navigation-arrival { animation-duration: .01ms; } }
